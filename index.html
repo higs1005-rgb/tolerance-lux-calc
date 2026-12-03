@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>공차·조도</title>
+
+  <!-- 아이폰 홈 화면 앱 실행 필수 설정 -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="공차·조도" />
+  <meta name="theme-color" content="#0b1120" />
+
+  <!-- 홈 화면 앱 아이콘 (내장 SVG) -->
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230f172a'/%3E%3Ccircle cx='90' cy='90' r='54' fill='none' stroke='%2338bdf8' stroke-width='10'/%3E%3Ctext x='90' y='83' text-anchor='middle' fill='%23f8fafc' font-family='sans-serif' font-size='26' font-weight='bold'%3EH7/g6%3C/text%3E%3Ctext x='90' y='115' text-anchor='middle' fill='%2338bdf8' font-family='sans-serif' font-size='22' font-weight='bold'%3ERa·Rz%3C/text%3E%3C/svg%3E" />
+
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #273549;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #2563eb;
+      --border: rgba(148, 163, 184, 0.18);
+      --ok-bg: rgba(34, 197, 94, 0.16);
+      --ok-tx: #4ade80;
+      --warn-bg: rgba(250, 204, 21, 0.16);
+      --warn-tx: #facc15;
+      --bad-bg: rgba(248, 113, 113, 0.16);
+      --bad-tx: #f87171;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: calc(env(safe-area-inset-top, 16px) + 14px) 14px calc(env(safe-area-inset-bottom, 20px) + 24px);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+      background: linear-gradient(180deg, #0b1120 0%, var(--bg) 45%);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+    .app { max-width: 560px; margin: 0 auto; }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 14px;
+    }
+    h1 { font-size: 21px; font-weight: 800; margin: 0; letter-spacing: -0.02em; }
+    .ver { font-size: 12px; color: var(--accent); font-weight: 700; }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding: 5px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-bottom: 14px;
+    }
+    .tab-btn {
+      padding: 11px 10px;
+      border: none;
+      background: transparent;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--accent-2), #0284c7);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    label {
+      display: block;
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-bottom: 5px;
+      font-weight: 700;
+    }
+    input, select {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      font-size: 16px;
+      font-weight: 600;
+      background: var(--surface-2);
+      color: var(--text);
+      outline: none;
+    }
+    input:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+    }
+
+    .target-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .seg-mini {
+      display: inline-flex;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+    }
+    .seg-mini button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .seg-mini button.active {
+      background: var(--accent);
+      color: #081226;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .result-box {
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-top: 14px;
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 0;
+      border-bottom: 1px dashed rgba(148, 163, 184, 0.16);
+      font-size: 14px;
+      gap: 10px;
+    }
+    .row:last-child { border-bottom: none; }
+    .row span:first-child { color: var(--muted); flex-shrink: 0; }
+    .row strong, .row span:last-child { text-align: right; }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .clearance { background: var(--ok-bg); color: var(--ok-tx); }
+    .transition { background: var(--warn-bg); color: var(--warn-tx); }
+    .interference { background: var(--bad-bg); color: var(--bad-tx); }
+
+    .sub-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--accent);
+      margin: 16px 0 6px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      overflow: hidden;
+      border-radius: 10px;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 7px 5px;
+      text-align: center;
+    }
+    th { background: var(--surface-2); color: var(--text); font-weight: 700; }
+    td { color: #cbd5e1; }
+    .note { font-size: 12px; color: var(--muted); margin-top: 10px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <h1>공차 · 표면조도 계산기</h1>
+      <span class="ver">ISO 286 · 4288</span>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" id="btn-fit" onclick="switchTab('fit')">끼워맞춤 공차</button>
+      <button class="tab-btn" id="btn-rough" onclick="switchTab('rough')">표면조도 환산</button>
+    </div>
+
+    <!-- 끼워맞춤 공차 -->
+    <div class="card" id="panel-fit">
+      <div>
+        <label for="dia">호칭 치수 (1 ~ 1,000 mm)</label>
+        <input type="number" id="dia" inputmode="decimal" value="500" step="0.1" min="1" max="1000" oninput="calcFit()" />
+      </div>
+
+      <div class="grid-2" style="margin-top:10px;">
+        <div>
+          <label for="hole">구멍 공차 직접 입력 (예: H7, H6)</label>
+          <input type="text" id="hole" value="H7" autocapitalize="characters" autocomplete="off" oninput="calcFit()" onfocus="setTarget('hole')" />
+        </div>
+        <div>
+          <label for="shaft">축 공차 직접 입력 (예: g6, h6, k6, p6)</label>
+          <input type="text" id="shaft" value="g6" autocapitalize="none" autocomplete="off" oninput="calcFit()" onfocus="setTarget('shaft')" />
+        </div>
+      </div>
+
+      <div class="target-bar">
+        <span>빠른 등급 입력 대상:</span>
+        <div class="seg-mini">
+          <button type="button" id="tgt-hole" onclick="setTarget('hole')">구멍</button>
+          <button type="button" id="tgt-shaft" class="active" onclick="setTarget('shaft')">축</button>
+        </div>
+      </div>
+
+      <div class="chips">
+        <button type="button" class="chip" onclick="quickGrade('H6')">H6</button>
+        <button type="button" class="chip" onclick="quickGrade('H7')">H7</button>
+        <button type="button" class="chip" onclick="quickGrade('H8')">H8</button>
+        <button type="button" class="chip" onclick="quickGrade('g6')">g6</button>
+        <button type="button" class="chip" onclick="quickGrade('h6')">h6</button>
+        <button type="button" class="chip" onclick="quickGrade('js6')">js6</button>
+        <button type="button" class="chip" onclick="quickGrade('k6')">k6</button>
+        <button type="button" class="chip" onclick="quickGrade('n6')">n6</button>
+        <button type="button" class="chip" onclick="quickGrade('p6')">p6</button>
+        <button type="button" class="chip" onclick="quickGrade('r6')">r6</button>
+      </div>
+
+      <div class="result-box" id="fit-out"></div>
+      <p class="note">※ 지원 등급 — 구멍: H6, H7, H8, G7, JS7 / 축: f7, g6, h6, h7, js6, k6, m5, n6, p6, r6, s6 (1~1,000 mm)</p>
+    </div>
+
+    <!-- 표면조도 환산 -->
+    <div class="card hidden" id="panel-rough">
+      <div class="grid-2">
+        <div>
+          <label for="r-type">기준 항목</label>
+          <select id="r-type" onchange="toggleRoughInput()">
+            <option value="Ra">Ra (산술평균거칠기, μm)</option>
+            <option value="Rz">Rz / Rmax / Ry (μm)</option>
+            <option value="ISO">ISO 등급 (N1 ~ N12)</option>
+            <option value="SYM">다듬질 기호 (▽)</option>
+          </select>
+        </div>
+        <div id="r-num-wrap">
+          <label for="r-val">수치 입력 (μm)</label>
+          <input type="number" id="r-val" inputmode="decimal" value="1.6" step="0.05" min="0.01" oninput="calcRough()" />
+        </div>
+        <div id="r-iso-wrap" class="hidden">
+          <label for="r-iso">ISO 등급 선택</label>
+          <select id="r-iso" onchange="calcRough()">
+            <option value="0.025">N1 (Ra 0.025)</option>
+            <option value="0.05">N2 (Ra 0.05)</option>
+            <option value="0.1">N3 (Ra 0.1)</option>
+            <option value="0.2">N4 (Ra 0.2)</option>
+            <option value="0.4">N5 (Ra 0.4)</option>
+            <option value="0.8">N6 (Ra 0.8)</option>
+            <option value="1.6" selected>N7 (Ra 1.6)</option>
+            <option value="3.2">N8 (Ra 3.2)</option>
+            <option value="6.3">N9 (Ra 6.3)</option>
+            <option value="12.5">N10 (Ra 12.5)</option>
+            <option value="25">N11 (Ra 25)</option>
+            <option value="50">N12 (Ra 50)</option>
+          </select>
+        </div>
+        <div id="r-sym-wrap" class="hidden">
+          <label for="r-sym">삼각 기호 선택</label>
+          <select id="r-sym" onchange="calcRough()">
+            <option value="0.2">▽▽▽▽ (정밀연삭/래핑, Ra ~0.2)</option>
+            <option value="0.8">▽▽▽ (상다듬질/연삭, Ra ~0.8)</option>
+            <option value="3.2" selected>▽▽ (중다듬질/선삭, Ra ~3.2)</option>
+            <option value="12.5">▽ (거친다듬질, Ra ~12.5)</option>
+            <option value="25">~ (주조/단조면, Ra 25~)</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="margin-top:10px;">
+        <label for="r-ratio">환산 계수 (Rz ÷ Ra 비율)</label>
+        <select id="r-ratio" onchange="calcRough()">
+          <option value="4" selected>× 4.0 (KS/JIS 일반 현장 환산 기준)</option>
+          <option value="4.5">× 4.5 (일반 선삭·밀링 평균)</option>
+          <option value="5">× 5.0 (거친 절삭·용사 후 선삭 등)</option>
+        </select>
+      </div>
+
+      <div class="chips">
+        <button type="button" class="chip" onclick="setRa(0.2)">Ra 0.2</button>
+        <button type="button" class="chip" onclick="setRa(0.4)">Ra 0.4</button>
+        <button type="button" class="chip" onclick="setRa(0.8)">Ra 0.8</button>
+        <button type="button" class="chip" onclick="setRa(1.6)">Ra 1.6</button>
+        <button type="button" class="chip" onclick="setRa(3.2)">Ra 3.2</button>
+        <button type="button" class="chip" onclick="setRa(6.3)">Ra 6.3</button>
+      </div>
+
+      <div class="result-box" id="rough-out"></div>
+
+      <div class="sub-title">ISO 4288 컷오프 기준길이(λc) 세팅 기준</div>
+      <table>
+        <thead>
+          <tr>
+            <th>Ra 범위 (μm)</th>
+            <th>Rz 범위 (μm)</th>
+            <th>컷오프 λc</th>
+            <th>평가길이 ln</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>0.006 ~ 0.02</td><td>0.025 ~ 0.1</td><td>0.08 mm</td><td>0.4 mm</td></tr>
+          <tr><td>0.02 ~ 0.1</td><td>0.1 ~ 0.5</td><td>0.25 mm</td><td>1.25 mm</td></tr>
+          <tr><td>0.1 ~ 2.0</td><td>0.5 ~ 10</td><td>0.8 mm</td><td>4.0 mm</td></tr>
+          <tr><td>2.0 ~ 10.0</td><td>10 ~ 50</td><td>2.5 mm</td><td>12.5 mm</td></tr>
+          <tr><td>10.0 ~ 80.0</td><td>50 ~ 200</td><td>8.0 mm</td><td>40.0 mm</td></tr>
+        </tbody>
+      </table>
+
+      <div class="sub-title">주요 표면조도 등급 요약</div>
+      <table>
+        <thead>
+          <tr>
+            <th>Ra (μm)</th>
+            <th>Rz/Rmax</th>
+            <th>ISO</th>
+            <th>기호</th>
+            <th>대표 가공</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>0.2</td><td>0.8 ~ 1.0</td><td>N4</td><td>▽▽▽▽</td><td>초정밀 연삭·래핑</td></tr>
+          <tr><td>0.4</td><td>1.6 ~ 2.0</td><td>N5</td><td>▽▽▽▽</td><td>정밀 원통연삭</td></tr>
+          <tr><td>0.8</td><td>3.2 ~ 4.0</td><td>N6</td><td>▽▽▽</td><td>연삭·정밀 선삭</td></tr>
+          <tr><td>1.6</td><td>6.3 ~ 8.0</td><td>N7</td><td>▽▽▽</td><td>다듬질 선삭·리밍</td></tr>
+          <tr><td>3.2</td><td>12.5 ~ 16</td><td>N8</td><td>▽▽</td><td>일반 선삭·밀링</td></tr>
+          <tr><td>6.3</td><td>25 ~ 32</td><td>N9</td><td>▽▽</td><td>황삭·보통 절삭</td></tr>
+          <tr><td>12.5</td><td>50 ~ 63</td><td>N10</td><td>▽</td><td>거친 절삭</td></tr>
+        </tbody>
+      </table>
+      <p class="note">※ 컷오프(λc)와 평가길이(ln = 5×λc)는 ISO 4288 비주기적 표면 표준 기준입니다.</p>
+    </div>
+  </div>
+
+  <script>
+    let activeTarget = 'shaft';
+
+    function switchTab(tab) {
+      document.getElementById('panel-fit').classList.toggle('hidden', tab !== 'fit');
+      document.getElementById('panel-rough').classList.toggle('hidden', tab !== 'rough');
+      document.getElementById('btn-fit').classList.toggle('active', tab === 'fit');
+      document.getElementById('btn-rough').classList.toggle('active', tab === 'rough');
+    }
+
+    function setTarget(tgt) {
+      activeTarget = tgt;
+      document.getElementById('tgt-hole').classList.toggle('active', tgt === 'hole');
+      document.getElementById('tgt-shaft').classList.toggle('active', tgt === 'shaft');
+    }
+
+    function quickGrade(code) {
+      const isHole = /^[A-Z]/.test(code);
+      const targetId = isHole ? 'hole' : 'shaft';
+      document.getElementById(targetId).value = code;
+      setTarget(targetId);
+      calcFit();
+    }
+
+    function getStepIndex(d) {
+      const limits = [3, 6, 10, 18, 30, 50, 80, 120, 180, 250, 315, 400, 500, 630, 800, 1000];
+      for (let i = 0; i < limits.length; i++) {
+        if (d <= limits[i]) return i;
+      }
+      return 15;
+    }
+
+    const IT5 = [4, 5, 6, 8, 9, 11, 13, 15, 18, 20, 23, 25, 27, 30, 35, 40];
+    const IT6 = [6, 8, 9, 11, 13, 16, 19, 22, 25, 29, 32, 36, 40, 44, 50, 56];
+    const IT7 = [10, 12, 15, 18, 21, 25, 30, 35, 40, 46, 52, 57, 63, 70, 80, 90];
+    const IT8 = [14, 18, 22, 27, 33, 39, 46, 54, 63, 72, 81, 89, 97, 110, 125, 140];
+
+    function normalizeHole(raw) {
+      const s = raw.trim().toUpperCase();
+      if (['H6', 'H7', 'H8', 'G7', 'JS7'].includes(s)) return s;
+      return null;
+    }
+
+    function normalizeShaft(raw) {
+      const s = raw.trim().toLowerCase();
+      if (['f7', 'g6', 'h6', 'h7', 'js6', 'k6', 'm5', 'n6', 'p6', 'r6', 's6'].includes(s)) return s;
+      return null;
+    }
+
+    function getHoleDev(grade, idx) {
+      if (grade === 'H6') return [0, IT6[idx]];
+      if (grade === 'H7') return [0, IT7[idx]];
+      if (grade === 'H8') return [0, IT8[idx]];
+      if (grade === 'JS7') {
+        const half = IT7[idx] / 2;
+        return [-half, half];
+      }
+      const gLow = [2, 4, 5, 6, 7, 9, 10, 12, 14, 15, 17, 18, 20, 22, 24, 26][idx];
+      return [gLow, gLow + IT7[idx]];
+    }
+
+    function getShaftDev(grade, idx) {
+      if (grade === 'h6') return [-IT6[idx], 0];
+      if (grade === 'h7') return [-IT7[idx], 0];
+      if (grade === 'js6') {
+        const half = IT6[idx] / 2;
+        return [-half, half];
+      }
+      if (grade === 'g6') {
+        const hi = -([2, 4, 5, 6, 7, 9, 10, 12, 14, 15, 17, 18, 20, 22, 24, 26][idx]);
+        return [hi - IT6[idx], hi];
+      }
+      if (grade === 'f7') {
+        const hi = -([6, 10, 13, 16, 20, 25, 30, 36, 43, 50, 56, 62, 68, 76, 86, 98][idx]);
+        return [hi - IT7[idx], hi];
+      }
+      if (grade === 'k6') {
+        const lo = [0, 1, 1, 1, 2, 2, 3, 3, 4, 4, 4, 4, 5, 0, 0, 0][idx];
+        return [lo, lo + IT6[idx]];
+      }
+      if (grade === 'm5') {
+        const lo = [2, 4, 6, 7, 8, 9, 11, 13, 15, 17, 20, 21, 23, 26, 30, 34][idx];
+        return [lo, lo + IT5[idx]];
+      }
+      if (grade === 'n6') {
+        const lo = [4, 8, 10, 12, 15, 17, 20, 23, 27, 31, 34, 37, 40, 44, 50, 56][idx];
+        return [lo, lo + IT6[idx]];
+      }
+      if (grade === 'p6') {
+        const lo = [6, 12, 15, 18, 22, 26, 32, 37, 43, 50, 56, 62, 68, 78, 88, 100][idx];
+        return [lo, lo + IT6[idx]];
+      }
+      if (grade === 'r6') {
+        const lo = [10, 15, 19, 23, 28, 34, 41, 48, 55, 63, 72, 78, 86, 96, 110, 124][idx];
+        return [lo, lo + IT6[idx]];
+      }
+      const lo = [14, 19, 23, 28, 35, 43, 53, 66, 78, 92, 108, 126, 145, 165, 190, 220][idx];
+      return [lo, lo + IT6[idx]];
+    }
+
+    function fmtDev(um) {
+      const sign = um > 0 ? '+' : '';
+      return `${sign}${um} μm`;
+    }
+
+    function fmtMm(um) {
+      const v = (um / 1000).toFixed(4).replace(/0+$/, '').replace(/\.$/, '');
+      return v || '0';
+    }
+
+    function calcFit() {
+      const d = parseFloat(document.getElementById('dia').value);
+      const holeRaw = document.getElementById('hole').value;
+      const shaftRaw = document.getElementById('shaft').value;
+      const out = document.getElementById('fit-out');
+
+      if (!d || d <= 0 || d > 1000) {
+        out.innerHTML = '1 ~ 1,000 mm 사이의 호칭 치수를 입력하세요.';
+        return;
+      }
+      const hole = normalizeHole(holeRaw);
+      const shaft = normalizeShaft(shaftRaw);
+      if (!hole || !shaft) {
+        out.innerHTML = '구멍(예: H7, H6) 또는 축(예: g6, h6, k6, p6) 등급을 정확히 입력하세요.';
+        return;
+      }
+
+      const idx = getStepIndex(d);
+      const [hLow, hHigh] = getHoleDev(hole, idx);
+      const [sLow, sHigh] = getShaftDev(shaft, idx);
+
+      const hMinMm = (d + hLow / 1000).toFixed(4).replace(/0+$/, '').replace(/\.$/, '');
+      const hMaxMm = (d + hHigh / 1000).toFixed(4).replace(/0+$/, '').replace(/\.$/, '');
+      const sMinMm = (d + sLow / 1000).toFixed(4).replace(/0+$/, '').replace(/\.$/, '');
+      const sMaxMm = (d + sHigh / 1000).toFixed(4).replace(/0+$/, '').replace(/\.$/, '');
+
+      const maxGap = hHigh - sLow;
+      const minGap = hLow - sHigh;
+
+      let badge = '<span class="badge clearance">헐거운 끼워맞춤</span>';
+      let gapText = `최대 틈새 +${fmtMm(maxGap)} mm (${fmtDev(maxGap)}) / 최소 틈새 ${minGap >= 0 ? '+' : ''}${fmtMm(minGap)} mm (${fmtDev(minGap)})`;
+
+      if (minGap < 0 && maxGap > 0) {
+        badge = '<span class="badge transition">중간 끼워맞춤</span>';
+        gapText = `최대 틈새 +${fmtMm(maxGap)} mm (${fmtDev(maxGap)}) / 최대 죔새 ${fmtMm(minGap)} mm (${fmtDev(minGap)})`;
+      } else if (maxGap <= 0) {
+        badge = '<span class="badge interference">억지 끼워맞춤</span>';
+        gapText = `최대 죔새 ${fmtMm(minGap)} mm (${fmtDev(minGap)}) / 최소 죔새 ${fmtMm(maxGap)} mm (${fmtDev(maxGap)})`;
+      }
+
+      out.innerHTML = `
+        <div class="row"><span>판정</span><span>${badge}</span></div>
+        <div class="row"><span>구멍 (${hole})</span><strong>${hMinMm} ~ ${hMaxMm} mm (${fmtDev(hLow)} / ${fmtDev(hHigh)})</strong></div>
+        <div class="row"><span>축 (${shaft})</span><strong>${sMinMm} ~ ${sMaxMm} mm (${fmtDev(sLow)} / ${fmtDev(sHigh)})</strong></div>
+        <div class="row"><span>간극 / 죔새</span><span>${gapText}</span></div>
+      `;
+    }
+
+    function toggleRoughInput() {
+      const t = document.getElementById('r-type').value;
+      document.getElementById('r-num-wrap').classList.toggle('hidden', t !== 'Ra' && t !== 'Rz');
+      document.getElementById('r-iso-wrap').classList.toggle('hidden', t !== 'ISO');
+      document.getElementById('r-sym-wrap').classList.toggle('hidden', t !== 'SYM');
+      calcRough();
+    }
+
+    function setRa(val) {
+      document.getElementById('r-type').value = 'Ra';
+      toggleRoughInput();
+      document.getElementById('r-val').value = val;
+      calcRough();
+    }
+
+    function getNearestIso(ra) {
+      const list = [
+        [0.025, 'N1'], [0.05, 'N2'], [0.1, 'N3'], [0.2, 'N4'],
+        [0.4, 'N5'], [0.8, 'N6'], [1.6, 'N7'], [3.2, 'N8'],
+        [6.3, 'N9'], [12.5, 'N10'], [25, 'N11'], [50, 'N12']
+      ];
+      let best = list[0];
+      let minDiff = Math.abs(Math.log(ra) - Math.log(list[0][0]));
+      for (const item of list) {
+        const diff = Math.abs(Math.log(ra) - Math.log(item[0]));
+        if (diff < minDiff) {
+          minDiff = diff;
+          best = item;
+        }
+      }
+      return best[1];
+    }
+
+    function getCutoffInfo(ra) {
+      if (ra <= 0.02) return ['0.08 mm', '0.4 mm'];
+      if (ra <= 0.1) return ['0.25 mm', '1.25 mm'];
+      if (ra <= 2.0) return ['0.8 mm', '4.0 mm'];
+      if (ra <= 10.0) return ['2.5 mm', '12.5 mm'];
+      return ['8.0 mm', '40.0 mm'];
+    }
+
+    function getSymbolAndProcess(ra) {
+      if (ra <= 0.4) return ['▽▽▽▽ (상급 정밀다듬질)', '초정밀 연삭, 래핑, 슈퍼피니싱'];
+      if (ra <= 1.6) return ['▽▽▽ (상다듬질)', '원통·평면 연삭, 정밀 선삭, 리밍'];
+      if (ra <= 6.3) return ['▽▽ (중다듬질)', '일반 선삭, 밀링, 보링'];
+      if (ra <= 12.5) return ['▽ (거친다듬질)', '황삭 선삭·밀링, 세이퍼'];
+      return ['~ (가공 안 함 / 소재면)', '주조, 단조, 압연 소재면'];
+    }
+
+    function calcRough() {
+      const t = document.getElementById('r-type').value;
+      const ratio = parseFloat(document.getElementById('r-ratio').value);
+      const out = document.getElementById('rough-out');
+      let ra = 1.6;
+
+      if (t === 'Ra') {
+        ra = parseFloat(document.getElementById('r-val').value);
+      } else if (t === 'Rz') {
+        const rzIn = parseFloat(document.getElementById('r-val').value);
+        ra = rzIn / ratio;
+      } else if (t === 'ISO') {
+        ra = parseFloat(document.getElementById('r-iso').value);
+      } else {
+        ra = parseFloat(document.getElementById('r-sym').value);
+      }
+
+      if (!ra || ra <= 0) {
+        out.innerHTML = '0보다 큰 값을 입력하세요.';
+        return;
+      }
+
+      const rz = ra * ratio;
+      const iso = getNearestIso(ra);
+      const [lc, ln] = getCutoffInfo(ra);
+      const [sym, proc] = getSymbolAndProcess(ra);
+
+      out.innerHTML = `
+        <div class="row"><span>Ra (산술평균거칠기)</span><strong>${ra.toFixed(2)} μm</strong></div>
+        <div class="row"><span>Rz / Rmax / Ry (환산)</span><strong>${rz.toFixed(2)} μm (×${ratio})</strong></div>
+        <div class="row"><span>조도계 컷오프 (λc / ln)</span><strong>λc ${lc} · 평가길이 ${ln}</strong></div>
+        <div class="row"><span>근사 ISO 등급</span><strong>${iso}</strong></div>
+        <div class="row"><span>구 KS/JIS 다듬질 기호</span><strong>${sym}</strong></div>
+        <div class="row"><span>적용 가공 방식</span><span>${proc}</span></div>
+      `;
+    }
+
+    calcFit();
+    calcRough();
+  </script>
+</body>
+</html>
